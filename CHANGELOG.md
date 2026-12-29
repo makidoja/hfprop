@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.2 (2026-12-29)
+
+- The map now shows the whole world on first load. The southern hemisphere could be cut off.
+- New **Whole world** button after zooming or dragging the map.
+- The grey-line panel explains itself when a band above 40 m is selected.
+- Christmas and Cocos Islands count as Southeast Asia, not Pacific Islands.
+
 ## 1.0.1 (2026-12-29)
 
 - Reads ContestProp's `/api/live/matrix` when it is available (1.14.7 and later), so every band open to a region is shown, not only the best one. Works as before with older versions.

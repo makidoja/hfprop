@@ -5,12 +5,15 @@ const L = window.L, css = name => getComputedStyle(document.documentElement).get
 const VIEW = [[-52, -178], [76, 180]];
 const MAX_LABELS = 9;
 
-export function createMap(node, onPick) {
+export function createMap(node, onPick, onMoved = () => {}) {
   const map = L.map(node, {crs: L.CRS.EPSG4326, zoomSnap: 0.05, zoomDelta: 0.5, wheelPxPerZoomLevel: 140, minZoom: 0.5, maxZoom: 6,
     maxBounds: [[-95, -200], [95, 200]], maxBoundsViscosity: 0.8, attributionControl: false, preferCanvas: true});
   map.fitBounds(VIEW, {animate: false});
-  let touched = false, land = null, borders = null, shade = null, line = null, last = null;
-  map.on("mousedown touchstart wheel", () => { touched = true; });
+  let moved = false, land = null, borders = null, shade = null, line = null, last = null;
+  const setMoved = on => { if (moved !== on) { moved = on; onMoved(on); } };
+  map.on("dragstart", () => setMoved(true));
+  node.addEventListener("wheel", () => setMoved(true), {passive: true});
+  node.querySelector(".leaflet-control-zoom").addEventListener("click", () => setMoved(true));
   for (const [name, z] of [["shade", 300], ["paths", 420]]) map.createPane(name).style.zIndex = z;
   map.getPane("shade").style.pointerEvents = "none";
   const pathRenderer = L.canvas({pane: "paths", tolerance: 6});
@@ -91,7 +94,10 @@ export function createMap(node, onPick) {
     L.circleMarker(d.home, {pane: "paths", renderer: pathRenderer, radius: 6, color: css("--sea"), weight: 2, fillColor: css("--sun"), fillOpacity: 1}).bindTooltip(el("span", "", d.call)).addTo(layer);
   }
 
-  function resize() { map.invalidateSize({animate: false}); if (!touched) map.fitBounds(VIEW, {animate: false}); }
+  function resize() { map.invalidateSize({animate: false}); if (!moved) map.fitBounds(VIEW, {animate: false}); if (last) update(last); }
+  function reset() { setMoved(false); resize(); }
+  // The panel also changes height when the band strip above it fills in, with no window resize.
+  new ResizeObserver(() => resize()).observe(node);
   map.on("zoomend", () => last && update(last));
-  return {update, theme, resize, sun: ms => { sun(ms); sun.at = ms; }};
+  return {update, theme, reset, sun: ms => { sun(ms); sun.at = ms; }};
 }

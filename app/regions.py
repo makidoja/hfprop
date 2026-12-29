@@ -1,6 +1,6 @@
 """Propagation regions.
 
-Codes, centres and (with one noted exception) boundaries match ContestProp's, so evidence keyed by region means the
+Codes, centres and (with two noted exceptions) boundaries match ContestProp's, so evidence keyed by region means the
 same thing in both applications. The display names are HFProp's own.
 """
 from __future__ import annotations
@@ -69,8 +69,12 @@ def region_from_latlon(lat: float, lon: float) -> str | None:
     These are intentionally propagation buckets rather than political borders. The order
     resolves overlaps such as Japan/East Asia and Egypt/Middle East.
     """
-    # HFProp's one departure from ContestProp, whose North Africa box takes in southern
-    # Turkey. That puts the beam heading about 45 degrees out from the UK.
+    # HFProp departs from ContestProp in two places, for its own direct data only.
+    # Christmas and Cocos Islands lie in the Indian Ocean, not among the Pacific Islands.
+    if -15 <= lat < -9 and 95 <= lon < 110:
+        return "AS_SE"
+    # ContestProp's North Africa box takes in southern
+    # Turkey, which puts the beam heading about 45 degrees out from the UK.
     if 35 <= lat <= 38 and 30 <= lon < 32:
         return "MIDDLE_EAST"
     if 29 <= lat <= 46 and 128 <= lon <= 147:

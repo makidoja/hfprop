@@ -22,7 +22,8 @@ const hhmm = iso => clockTime(iso, settings.tz);
 const serverAge = iso => iso ? Math.max(0, (nowMs() - Date.parse(iso)) / 1000) : null;
 const shown = band => settings.bands.includes(band) && (state.band === null || state.band === band);
 
-const map = createMap($("map"), pickRegion);
+const map = createMap($("map"), pickRegion, on => { $("btn-world").hidden = !on; });
+$("btn-world").onclick = () => map.reset();
 const compass = createCompass($("compass"), pickRegion);
 
 // ---- selection: the map, compass and tables all read the same two values ----
@@ -137,7 +138,8 @@ function drawGrey() {
     tr.append(cell("", w.active ? `Now to ${hhmm(w.end)}` : `${hhmm(w.start)} to ${hhmm(w.end)}`), cell("", w.name), beam(w),
       cell("", w.bands.map(b => `${b}`).join(", ") + " m"), cell(e ? e.status : "dim", e ? `${STATUS[e.status]} on ${e.band} m` : "None yet"));
     return tr;
-  }) : empty(5, "No grey-line windows over 2,500 km in the next 12 h."));
+  }) : empty(5, state.band === null || [160, 80, 40].includes(state.band) ? "No grey-line windows over 2,500 km in the next 12 h."
+    : "Grey-line windows are worked out for 160, 80 and 40 m only. Show all bands to see them."));
 }
 
 function drawSolar() {
@@ -272,7 +274,7 @@ setInterval(tick, 1000);
 setInterval(() => { if (state.live && !running) { drawFeeds(); map.sun(nowMs()); drawSolar(); } }, 60000);
 addEventListener("online", refresh);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) { wake(); if (Date.now() - state.receivedAt > settings.refresh * 1000) refresh(); } });
-let rs = 0; addEventListener("resize", () => { clearTimeout(rs); rs = setTimeout(() => { map.resize(); draw(); }, 200); });
+let rs = 0; addEventListener("resize", () => { clearTimeout(rs); rs = setTimeout(draw, 200); });
 
 // ---- settings, full screen, kiosk ----
 function applyLook() {

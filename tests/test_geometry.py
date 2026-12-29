@@ -52,6 +52,8 @@ def test_every_region_centre_maps_to_itself():
     for r in REGIONS:
         assert region_from_latlon(*REGION_CENTRES[r]) == r
     assert region_from_latlon(36.6, 31.8) == "MIDDLE_EAST"  # southern Turkey, not North Africa
+    assert region_from_latlon(-10.5, 105.6) == "AS_SE"  # Christmas Island
+    assert region_from_latlon(-32, 116) == "AUSTRALIA"
 
 
 def _utc(*a):
