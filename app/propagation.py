@@ -378,8 +378,7 @@ def build_live(locator: str, monitored: bool, evidence: dict, paths: list[dict],
         "outlook": _outlook(bands), "bands": bands, "regions": regions, "openings": openings[:24],
         "paths": sorted(fresh_paths, key=lambda p: -p["distance_km"]), "solar": solar, "greyline": greyline,
         "notes": {
-            "evidence": "WSPR and RBN show that a signal path exists. They do not show that SSB would "
-                        "get through, and no spots does not mean a band is closed.",
+            "evidence": "Spots show a path, not that SSB will get through. No spots does not mean closed.",
             "bearings": "Region headings point at the centre of a large area. Headings are degrees true.",
             "long_path": "The long-path heading is calculated. It is not evidence of long-path propagation.",
         },

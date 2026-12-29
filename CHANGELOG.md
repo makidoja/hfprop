@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.3 (2026-12-29)
+
+- Shorter note under Open now, so it stays on one line.
+
 ## 1.0.2 (2026-12-29)
 
 - The map now shows the whole world on first load. The southern hemisphere could be cut off.
