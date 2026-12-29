@@ -15,6 +15,7 @@
   <header id="top">
     <h1>HFProp</h1>
     <p id="station"></p>
+    <button id="btn-station" class="primary" type="button" hidden>Set your station</button>
     <p id="outlook"></p>
     <ul id="feeds" aria-label="Data sources"></ul>
     <p id="updated"></p>
@@ -79,6 +80,7 @@
     <h2 id="set-title">Settings</h2>
     <label>Callsign <input name="callsign" maxlength="12" autocomplete="off" spellcheck="false"></label>
     <label>Locator <input name="locator" maxlength="8" autocomplete="off" spellcheck="false"></label>
+    <p class="fine">Works worldwide. Your settings stay in this browser.</p>
     <p class="fine" id="set-error" role="alert"></p>
     <fieldset><legend>Bands to show</legend><div id="set-bands"></div></fieldset>
     <label>Times <select name="tz"><option value="utc">UTC</option><option value="local">Local time</option></select></label>

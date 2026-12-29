@@ -5,7 +5,6 @@ lack of spots is reported as "no evidence", never as a closed band.
 """
 from __future__ import annotations
 
-from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 import math
 from typing import Any
@@ -18,6 +17,7 @@ from .shared_data import CONTESTPROP_BANDS, DIRECT_BANDS
 
 BANDS = (160, 80, 60, 40, 30, 20, 17, 15, 12, 10)
 DX_KM = 3000
+NEAR_KM = 700
 STALE_SECONDS = 300          # older than this and the evidence is marked stale
 EXPIRE_SECONDS = 3 * 3600    # older than this and it no longer describes now
 GROUP_OF = {r: g for g, members in REGION_GROUPS for r in members}
@@ -119,41 +119,28 @@ def rows_from_contestprop(live: dict) -> dict[tuple[int, str], dict]:
     return rows
 
 
-def rows_from_direct(spots: list[dict], now: datetime) -> tuple[dict, list[dict]]:
-    """Score the 60/30/17/12 m bands from individual WSPR spots."""
-    ts = now.timestamp()
-    cells: dict[tuple[int, str], list[dict]] = defaultdict(list)
-    for s in spots:
-        if 0 <= ts - s["t"] + 120 <= 3720:
-            cells[(s["band"], s["region"])].append(s)
-    rows = {}
-    for (band, region), items in cells.items():
-        recent = [s for s in items if ts - s["t"] <= 1800]
-        score, conf = 0.0, "low"
-        if recent:
-            snrs = sorted(s["snr"] for s in recent)
-            p90 = snrs[min(len(snrs) - 1, math.ceil(len(snrs) * 0.9) - 1)]
-            score = evidence_score(len(recent) * 2, p90)
-            conf = confidence_of(len(recent), len({s["tx"] for s in recent}),
-                                 len({s["rx"] for s in recent}))
-        rows[(band, region)] = _row(
-            band, region, score, trend_of(len(recent), len(items)), conf, wspr=len(recent), rbn=0,
-            latest=datetime.fromtimestamp(max(s["t"] for s in items), timezone.utc),
-            normal=None, delta=None, sources=["WSPR"])
+def rows_from_direct(cells: list[dict], bands: tuple[int, ...]) -> tuple[dict, list[dict]]:
+    """Score the bands HFProp reads directly from WSPR.live."""
+    rows, totals = {}, {}
+    for c in cells:
+        if c["band"] not in bands:
+            continue
+        if c["region"] is None:
+            totals[c["band"]] = c
+            continue
+        rows[(c["band"], c["region"])] = _row(
+            c["band"], c["region"], evidence_score(c["p30"] * 2, c["p90"]) if c["p30"] else 0.0,
+            trend_of(c["p30"], c["p60"]), confidence_of(c["p30"], c["tx"], c["rx"]), wspr=c["p30"], rbn=0,
+            latest=datetime.fromtimestamp(c["latest"], timezone.utc), normal=None, delta=None, sources=["WSPR"])
     summaries = []
-    for band in DIRECT_BANDS:
-        cur = sorted((r for (b, _), r in rows.items() if b == band and r["count"]),
-                     key=lambda r: -r["score"])
-        top = cur[:3]
+    for band in bands:
+        top = sorted((r for (b, _), r in rows.items() if b == band and r["count"]), key=lambda r: -r["score"])[:3]
         score = 0.6 * top[0]["score"] + 0.4 * sum(r["score"] for r in top) / len(top) if top else 0.0
-        spots30 = [s for s in spots if s["band"] == band and 0 <= ts - s["t"] + 120 <= 1920]
-        hour = sum(len(v) for (b, _), v in cells.items() if b == band)
+        t = totals.get(band) or {"p30": 0, "p60": 0, "tx": 0, "rx": 0}
         summaries.append({
-            "band": band, "score": round(score, 1), "wspr": len(spots30), "rbn": 0,
-            "trend": trend_of(len(spots30), hour),
-            "confidence": confidence_of(len(spots30), len({s["tx"] for s in spots30}),
-                                        len({s["rx"] for s in spots30})),
-            "delta": None, "sources": ["WSPR"] if spots30 else [],
+            "band": band, "score": round(score, 1), "wspr": t["p30"], "rbn": 0, "trend": trend_of(t["p30"], t["p60"]),
+            "confidence": confidence_of(t["p30"], t["tx"], t["rx"]), "delta": None,
+            "sources": ["WSPR"] if t["p30"] else [],
         })
     return rows, summaries
 
@@ -236,7 +223,7 @@ def build_solar(live: dict | None, noaa: dict | None, now: datetime) -> dict:
     elif _flux_class(fresh("flare")) in {"M", "X"}:
         add("warn", f"X-ray level {fresh('flare')}. Expect extra absorption on daylight paths.")
     if f_kp is not None and f_kp >= 5:
-        add("bad", f"Geomagnetic storm, Kp {f_kp:g}. Polar paths to Japan, Alaska and the Pacific suffer "
+        add("bad", f"Geomagnetic storm, Kp {f_kp:g}. Polar paths suffer "
                    "most, and 15 to 10 m may close early.")
     elif f_kp is not None and f_kp >= 3.5:
         add("warn", f"Unsettled field, Kp {f_kp:g}. Polar paths may be weak or fluttery.")
@@ -279,7 +266,7 @@ def evidence_state(live: dict | None, now: datetime) -> dict:
 
 
 def gather(live: dict | None, direct: list[dict] | None, direct_at: datetime | None,
-           now: datetime) -> dict:
+           now: datetime, direct_bands: tuple[int, ...] = DIRECT_BANDS) -> dict:
     """Merge both evidence sources. Expired evidence is dropped rather than displayed."""
     cp = evidence_state(live, now)
     rows: dict[tuple[int, str], dict] = {}
@@ -299,13 +286,12 @@ def gather(live: dict | None, direct: list[dict] | None, direct_at: datetime | N
     dstate = ("unavailable" if direct is None else "expired" if dage > EXPIRE_SECONDS
               else "stale" if dage > 1200 else "live")
     if dstate in ("live", "stale"):
-        # Score the spots as at collection time; staleness is flagged separately.
-        drows, dbands = rows_from_direct(direct, direct_at)
+        drows, dbands = rows_from_direct(direct, direct_bands)
         rows.update(drows)
         bands.update({b["band"]: b for b in dbands})
     for (band, _), r in rows.items():
-        r["stale"] = (dstate if band in DIRECT_BANDS else cp["state"]) != "live"
-    return {"rows": rows, "bands": bands, "contestprop": cp,
+        r["stale"] = (dstate if band in direct_bands else cp["state"]) != "live"
+    return {"rows": rows, "bands": bands, "contestprop": cp, "direct_bands": direct_bands,
             "direct": {"state": dstate, "time": direct_at.isoformat() if direct_at else None,
                        "age_seconds": dage}}
 
@@ -322,10 +308,14 @@ def _outlook(bands: list[dict]) -> dict:
             "open_bands": open_now, "rising": rising, "falling": falling}
 
 
-def build_live(locator: str, monitored: bool, evidence: dict, paths: list[dict],
+def build_live(locator: str, coverage: str, evidence: dict, paths: list[dict],
                paths_at: datetime | None, solar: dict, greyline: dict, now: datetime) -> dict:
     lat, lon = locator_to_latlon(locator)
+    monitored = coverage in ("full", "wspr")
     geo = {r: path(lat, lon, *REGION_CENTRES[r]) for r in REGIONS}
+    for g in geo.values():
+        # From inside a region, the heading to its centre says nothing about where to beam.
+        g["near"] = g["distance_km"] < NEAR_KM
     rows = [{**r, **geo[r["region"]]} for r in evidence["rows"].values()]
     now_ts = now.timestamp()
     fresh_paths = []
@@ -338,7 +328,7 @@ def build_live(locator: str, monitored: bool, evidence: dict, paths: list[dict],
 
     def target(row: dict | None) -> dict | None:
         return None if row is None else {k: row[k] for k in (
-            "region", "name", "bearing", "compass", "distance_km", "score", "status", "confidence", "trend")}
+            "region", "name", "bearing", "compass", "distance_km", "near", "score", "status", "confidence", "trend")}
 
     bands = []
     for band in BANDS:
@@ -347,7 +337,7 @@ def build_live(locator: str, monitored: bool, evidence: dict, paths: list[dict],
         dx = next((r for r in cells if r["distance_km"] >= DX_KM and r["score"] >= 10), None)
         heard = [p for p in fresh_paths if p["band"] == band and not p["stale"] and p["distance_km"] >= DX_KM]
         farthest = max(heard, key=lambda p: p["distance_km"], default=None)
-        feed = evidence["direct"] if band in DIRECT_BANDS else evidence["contestprop"]
+        feed = evidence["direct"] if band in evidence["direct_bands"] else evidence["contestprop"]
         if s is None:
             bands.append({"band": band, "status": "unavailable", "score": None, "trend": None,
                           "confidence": None, "wspr": 0, "rbn": 0, "sources": [], "delta": None,
@@ -355,7 +345,7 @@ def build_live(locator: str, monitored: bool, evidence: dict, paths: list[dict],
                           "note": "Not monitored" if not monitored else
                                   "Evidence expired" if feed["state"] == "expired" else
                                   "No data source" if feed["state"] == "off" else
-                                  "Waiting for WSPR.live" if band in DIRECT_BANDS else "Waiting for ContestProp"})
+                                  "Waiting for WSPR.live" if band in evidence["direct_bands"] else "Waiting for ContestProp"})
             continue
         count = s["wspr"] + s["rbn"]
         bands.append({**s, "status": status_of(s["score"], count, s["trend"], s["confidence"]),
@@ -372,13 +362,13 @@ def build_live(locator: str, monitored: bool, evidence: dict, paths: list[dict],
                       key=lambda r: (-r["score"], -r["count"]))
     return {
         "generated_at": now.isoformat(), "locator": locator, "lat": round(lat, 4), "lon": round(lon, 4),
-        "square": locator[:4], "monitored": monitored,
+        "square": locator[:4], "monitored": monitored, "coverage": coverage,
         "evidence": {"contestprop": evidence["contestprop"], "direct": evidence["direct"],
                      "paths_time": paths_at.isoformat() if paths_at else None},
         "outlook": _outlook(bands), "bands": bands, "regions": regions, "openings": openings[:24],
         "paths": sorted(fresh_paths, key=lambda p: -p["distance_km"]), "solar": solar, "greyline": greyline,
         "notes": {
-            "evidence": "Spots show a path, not that SSB will get through. No spots does not mean closed.",
+            "evidence": ("WSPR only here, no CW. " if coverage == "wspr" else "") + "Spots show a path, not that SSB will get through. No spots does not mean closed.",
             "bearings": "Region headings point at the centre of a large area. Headings are degrees true.",
             "long_path": "The long-path heading is calculated. It is not evidence of long-path propagation.",
         },

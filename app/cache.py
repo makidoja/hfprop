@@ -108,8 +108,9 @@ class Source:
 class Scheduler:
     """Refreshes due sources, never more than `limit` upstream requests at once."""
 
-    def __init__(self, sources: list[Source], *, limit: int = 2, idle_after: float = 600.0) -> None:
-        self.sources, self.idle_after = sources, idle_after
+    def __init__(self, sources: list[Source], *, limit: int = 2, idle_after: float = 600.0,
+                 on_tick: Callable[[], None] | None = None) -> None:
+        self.sources, self.idle_after, self.on_tick = sources, idle_after, on_tick
         self._sem = asyncio.Semaphore(limit)
         self._last_client = time.monotonic()
         self._wake = asyncio.Event()
@@ -126,13 +127,23 @@ class Scheduler:
         if was_idle:
             self._wake.set()
 
+    def add(self, sources: list[Source]) -> None:
+        self.sources.extend(sources)
+        self._wake.set()
+
+    def remove(self, sources: list[Source]) -> None:
+        gone = {id(s) for s in sources}
+        self.sources[:] = [s for s in self.sources if id(s) not in gone]
+
     async def _run(self, source: Source) -> None:
         async with self._sem:
             await source.refresh()
 
     async def _main(self) -> None:
         while True:
-            for source in self.sources:
+            if self.on_tick:
+                self.on_tick()
+            for source in list(self.sources):
                 if source.due(self.idle):
                     source.busy = True  # claimed while it queues behind the semaphore
                     job = asyncio.create_task(self._run(source))

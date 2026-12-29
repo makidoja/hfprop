@@ -50,7 +50,7 @@ function drawBands() {
     const t = b.best;
     if (t) {
       btn.append(el("div", "to", t.name));
-      const hd = el("div", "hd", `${t.bearing}° ${t.compass}`);
+      const hd = el("div", "hd", t.near ? "Local" : `${t.bearing}° ${t.compass}`);
       hd.append(el("span", b.trend, TREND[b.trend])); btn.append(hd);
       // The strongest region is often Europe, so distant paths get their own line and rating.
       const far = b.dx && b.dx.region !== t.region ? b.dx : null;
@@ -86,7 +86,7 @@ function clickable(tr, code) {
 }
 const cell = (cls, ...kids) => { const td = el("td", cls); td.append(...kids); return td; };
 const empty = (cols, text) => { const tr = el("tr"), td = el("td", "empty", text); td.colSpan = cols; tr.append(td); return [tr]; };
-const beam = r => cell("", el("b", "", `${r.bearing}°`), ` ${r.compass}`);
+const beam = r => r.near ? cell("dim", "Local") : cell("", el("b", "", `${r.bearing}°`), ` ${r.compass}`);
 
 function fit(tbody, rows) {
   // Show only the rows that fit, so the kiosk never needs to scroll or cuts a row in half.
@@ -98,9 +98,12 @@ function fit(tbody, rows) {
 
 function drawOpenings() {
   const rows = state.live.openings.filter(o => shown(o.band) && (settings.scope === "all" || o.distance_km >= DX_KM));
-  const none = state.live.monitored
+  const none = state.live.monitored && state.live.pending && !state.live.bands.some(b => b.score !== null)
+    ? `Collecting spots for ${state.live.square}. This usually takes a few seconds.`
+    : state.live.monitored
     ? `No ${settings.scope === "dx" ? "openings beyond 3,000 km" : "openings"} above the noise in the current evidence. A quiet list can also mean few stations are transmitting.`
-    : `${state.live.square} is not monitored by this server, so there is no live evidence. Headings, grey line and solar data still work.`;
+    : state.live.coverage === "busy" ? `HFProp is already following as many squares as it can, so there are no live spots for ${state.live.square} yet. It keeps trying. Headings, grey line and solar data still work.`
+    : `This server only has live spots for ${cfg.monitored_squares.join(" and ")}. Headings, grey line and solar data still work.`;
   fit($("openings"), rows.length ? rows.slice(0, 12).map(o => {
     const tr = clickable(el("tr", `${o.status}${o.stale ? " stale" : ""}`), o.region);
     tr.append(cell("", el("b", "", `${o.band} m`)), cell("", o.name), beam(o), cell("", meter(o.score)),
@@ -161,7 +164,7 @@ function drawDetail(dirs) {
   box.classList.toggle("left", r.lon > 15);   // never cover the region just picked
   const x = el("button", "x", "Close"); x.type = "button"; x.onclick = () => pickRegion(r.code);
   const big = el("div", "big");
-  for (const [k, v] of [["Short path", `${r.bearing}° ${r.compass}`], ["Distance", `${r.distance_km.toLocaleString("en-GB")} km`]]) {
+  for (const [k, v] of [["Short path", r.near ? "Local" : `${r.bearing}° ${r.compass}`], ["Distance", `${r.distance_km.toLocaleString("en-GB")} km`]]) {
     const d = el("div"); d.append(el("b", "", v), el("span", "", k)); big.append(d);
   }
   const list = el("ul"), rows = r.bands.filter(b => b.count > 0);
@@ -181,7 +184,7 @@ function drawTop() {
   const L = state.live, s = station(), o = L.outlook;
   const st = $("station"); st.textContent = s.call; st.append(el("span", "", L.locator));
   const out = $("outlook"); out.replaceChildren();
-  if (o.direction === "unknown") out.append(L.monitored ? "Waiting for current evidence" : `${L.square} is not monitored`);
+  if (o.direction === "unknown") out.append(L.monitored ? "Waiting for current evidence" : `No live spots for ${L.square}`);
   else {
     const word = {improving: "Conditions improving", deteriorating: "Conditions deteriorating", steady: "Conditions steady"}[o.direction];
     out.append(el("b", "", word), o.open_bands.length ? `. Open: ${o.open_bands.join(", ")} m` : ". No band clearly open");
@@ -198,7 +201,7 @@ function drawFeeds() {
     add("WSPR", cp.age_seconds === null ? cp.state : w, cp.detail || cp.label);
     add("RBN", cp.age_seconds === null ? cp.state : ["LIVE", "DELAYED"].includes(up("rbn")) && serverAge(cp.fetched_at) < 1200 ? "live" : "stale", "Reverse Beacon Network CW, through ContestProp");
   }
-  const d = pick("wspr-bands"); if (d) add("WARC", d.state, "WSPR.live for 60, 30, 17 and 12 m");
+  const d = pick("wspr-bands"); if (d) add(cp ? "WARC" : "WSPR", d.state, cp ? "WSPR.live for 60, 30, 17 and 12 m" : "WSPR.live, all bands");
   const sw = L.solar.items.find(i => i.key === "wind"); add("Solar", sw.state, "NOAA SWPC");
   $("feeds").replaceChildren(...out.map(([label, st, title]) => {
     const li = el("li", st === "live" ? "strong" : st === "unavailable" ? "poor bad" : st === "starting" ? "none" : "marginal bad", st === "live" ? label : `${label} ${st}`);
@@ -214,9 +217,9 @@ function draw() {
   $("btn-clear").hidden = state.band === null;
   const paths = state.live.paths.filter(p => shown(p.band));
   map.update({home: [state.live.lat, state.live.lon], call: station().call, dirs, paths, regions: state.live.regions, selected: state.region, now: nowMs(), stale: isLost(), grey});
-  compass.update(dirs, state.region, state.live.regions);
-  const sel = state.live.regions.find(r => r.code === state.region) || dirs[0], row = sel && dirs.find(d => d.code === sel.code)?.row;
-  $("compass-read").replaceChildren(...(sel ? [el("b", "", `${sel.bearing}°`), el("span", "", `${sel.name}${row ? `, ${row.band} m ${STATUS[row.status].toLowerCase()}` : ", no evidence now"}`)] : [el("span", "", "No open directions in the current evidence")]));
+  compass.update(dirs.filter(r => !r.near), state.region, state.live.regions);
+  const sel = state.live.regions.find(r => r.code === state.region) || dirs.find(r => !r.near) || dirs[0], row = sel && dirs.find(d => d.code === sel.code)?.row;
+  $("compass-read").replaceChildren(...(sel ? [el("b", "", sel.near ? "Local" : `${sel.bearing}°`), el("span", "", `${sel.name}${row ? `, ${row.band} m ${STATUS[row.status].toLowerCase()}` : ", no evidence now"}`)] : [el("span", "", "No open directions in the current evidence")]));
   drawDetail(dirs);
 }
 
@@ -267,6 +270,8 @@ function tick() {
   else if (state.live?.evidence.contestprop.state === "stale" || state.live?.evidence.contestprop.state === "expired")
     text = `${state.live.evidence.contestprop.reason}. Last evidence ${age(serverAge(state.live.evidence.contestprop.time))}.`;
   else if (state.live?.monitored && state.live.evidence.contestprop.state === "unavailable" && !state.live.pending) text = "ContestProp is not answering, so 160, 80, 40, 20, 15 and 10 m have no live data. Retrying automatically.";
+  else if (state.live?.coverage === "wspr" && !state.live.pending && state.live.evidence.direct.state !== "live")
+    text = state.live.evidence.direct.time ? `WSPR.live is not updating. Last evidence ${age(serverAge(state.live.evidence.direct.time))}. Retrying automatically.` : "WSPR.live is not answering, so there are no live spots. Retrying automatically.";
   b.className = lost || state.failures >= 2 ? "lost" : ""; b.hidden = !text; if (b.textContent !== text) b.textContent = text;
   if (lost !== state.wasLost) { state.wasLost = lost; document.body.classList.toggle("stale-all", lost); draw(); }
 }
@@ -278,6 +283,7 @@ let rs = 0; addEventListener("resize", () => { clearTimeout(rs); rs = setTimeout
 
 // ---- settings, full screen, kiosk ----
 function applyLook() {
+  $("btn-station").hidden = !!settings.locator || params.has("kiosk");   // first visit: the display starts as the owner's station
   document.documentElement.dataset.theme = settings.theme;
   $("desk").style.filter = settings.brightness < 100 ? `brightness(${settings.brightness}%)` : "";
   for (const [id, key] of [["sw-dx", "scope"], ["sw-hours", "hours"]])
@@ -289,12 +295,13 @@ for (const [id, key] of [["sw-dx", "scope"], ["sw-hours", "hours"]])
 
 $("set-bands").append(...BANDS.map(b => { const l = el("label"), i = el("input"); i.type = "checkbox"; i.name = "band"; i.value = b; l.append(i, `${b}`); return l; }));
 const form = $("set-form"), dlg = $("settings");
+$("btn-station").onclick = () => $("btn-settings").click();
 $("btn-settings").onclick = () => {
   const s = station(), f = form.elements;
   f.callsign.value = s.call; f.locator.value = s.locator; f.tz.value = settings.tz; f.theme.value = settings.theme; f.brightness.value = settings.brightness; f.refresh.value = settings.refresh;
   for (const i of form.querySelectorAll("[name=band]")) i.checked = settings.bands.includes(+i.value);
   $("set-error").textContent = "";
-  $("about").textContent = `HFProp ${cfg.version}. Live evidence is collected for ${cfg.monitored_squares.join(" and ")}. WSPR data from WSPR.live and wsprnet.org, CW from the Reverse Beacon Network, solar data from NOAA SWPC.`;
+  $("about").textContent = `HFProp ${cfg.version}. ${cfg.monitored_squares.join(" and ")} has WSPR and CW spots. ${cfg.worldwide ? "Everywhere else has WSPR only. " : ""}WSPR data from WSPR.live and wsprnet.org, CW from the Reverse Beacon Network, solar data from NOAA SWPC.`;
   dlg.showModal();
 };
 form.elements.brightness.oninput = e => { $("desk").style.filter = `brightness(${e.target.value}%)`; };

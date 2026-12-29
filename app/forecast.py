@@ -12,7 +12,7 @@ import math
 
 from .bearings import path, point_along
 from .maidenhead import locator_to_latlon
-from .propagation import BANDS
+from .propagation import BANDS, NEAR_KM
 from .regions import REGION_CENTRES, REGION_NAMES, REGIONS
 from .solar import _elevation, clamp, sun_declination_eot, twilight_strength
 
@@ -107,6 +107,8 @@ def build_forecast(locator: str, now: datetime, *, rows: dict, history: dict | N
     for region in REGIONS:
         rlat, rlon = REGION_CENTRES[region]
         geo = path(lat, lon, rlat, rlon)
+        if geo["distance_km"] < NEAR_KM:
+            continue
         high = max(abs(lat), abs(rlat))
         target = [_elevation(t, rlat, rlon, *s) for t, s in zip(times, suns)]
         mids = [point_along(lat, lon, rlat, rlon, f) for f in (0.25, 0.5, 0.75)]

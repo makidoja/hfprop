@@ -44,12 +44,48 @@ def test_errors_are_clear(client):
     assert client.get("/api/live?locator=IO92VUXXX").status_code == 422
 
 
-def test_unmonitored_square_never_reaches_contestprop(client):
-    before = len(client.app.state.hub.scheduler.sources)
+def test_visitor_square_is_followed_without_contestprop(client):
+    hub = client.app.state.hub
+    contest = [x for x in hub.scheduler.sources if x.name.startswith("contestprop")]
     d = client.get("/api/live?locator=PM95").json()
-    assert not d["monitored"] and all(b["status"] == "unavailable" for b in d["bands"]) and d["paths"] == []
-    assert d["solar"]["items"][0]["value"] == 106 and d["greyline"]["upcoming"]
-    assert len(client.app.state.hub.scheduler.sources) == before
+    assert d["coverage"] == "wspr" and d["monitored"] and d["pending"]
+    for _ in range(100):
+        d = client.get("/api/live?locator=PM95vq").json()  # same square, so the same collection
+        if not d["pending"]:
+            break
+        time.sleep(0.05)
+    assert {f["name"] for f in d["feeds"]} == {"wspr-bands:PM95", "wspr-paths:PM95", "noaa-indices"}
+    assert next(b for b in d["bands"] if b["band"] == 40)["wspr"] > 0
+    assert d["solar"]["items"][0]["value"] == 106 and list(hub.visitors) == ["PM95"]
+    assert [x for x in hub.scheduler.sources if x.name.startswith("contestprop")] == contest
+
+
+def test_visitor_squares_are_limited_and_dropped(client, monkeypatch):
+    hub = client.app.state.hub
+    base = len(hub.scheduler.sources)
+    squares = [f"PM{n}" for n in range(10, 10 + hfprop.NEW_SQUARES_PER_MINUTE)]
+    assert all(client.get(f"/api/live?locator={q}").json()["coverage"] == "wspr" for q in squares)
+    assert client.get("/api/live?locator=JN58").json()["coverage"] == "busy"           # too many this minute
+    hub._created.clear()
+    for n in range(20, 20 + hub.settings.visitor_squares):
+        client.get(f"/api/live?locator=QM{n}")
+        hub._created.clear()
+    assert len(hub.visitors) == hub.settings.visitor_squares
+    assert len(hub.scheduler.sources) == base + 2 * len(hub.visitors)
+    assert client.get("/api/live?locator=JN58").json()["coverage"] == "busy"           # every place taken
+    assert client.get("/api/live?locator=PM10").json()["coverage"] == "wspr"           # already followed
+    assert client.get("/api/live").json()["coverage"] == "full"                        # home is never refused
+    for v in hub.visitors.values():
+        v.seen -= hfprop.VISITOR_SECONDS + 1
+    client.get("/api/live?locator=PM10")
+    hub._drop_visitors()
+    assert list(hub.visitors) == ["PM10"] and len(hub.scheduler.sources) == base + 2
+
+
+def test_forecast_and_status_do_not_start_a_square(client):
+    assert client.get("/api/forecast?locator=JN58").json()["monitored"] is False
+    assert client.get("/api/data-status?locator=JN58").json()["coverage"] == "none"
+    assert not client.app.state.hub.visitors
 
 
 def test_many_browsers_make_one_upstream_request(client):
@@ -64,7 +100,7 @@ def test_memory_cache_is_bounded(client):
     for a in "ABCDEFGHIJKLMNOPQR":
         for n in "0123":
             client.get(f"/api/live?locator={a}O9{n}")
-    assert len(client.app.state.hub.memo._items) <= 24
+    assert len(client.app.state.hub.memo._items) <= client.app.state.hub.memo.size
 
 
 def test_only_two_squares_allowed():

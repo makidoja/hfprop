@@ -47,6 +47,7 @@ class Settings:
     extra_squares: str = ""
     contestprop_url: str = "http://127.0.0.1:8775"
     data_dir: Path = APP_ROOT / "data"
+    visitor_squares: int = 15
     demo: bool = False
     direct_wspr: bool = True
     direct_noaa: bool = True
@@ -73,6 +74,7 @@ def load_settings() -> Settings:
         extra_squares=os.getenv("HFPROP_EXTRA_SQUARES", ""),
         contestprop_url=(os.getenv("HFPROP_CONTESTPROP_URL") or d.contestprop_url).rstrip("/"),
         data_dir=Path(os.getenv("HFPROP_DATA_DIR") or d.data_dir),
+        visitor_squares=_int("HFPROP_VISITOR_SQUARES", 15, 0, 25),
         demo=_bool("HFPROP_DEMO", False),
         direct_wspr=_bool("HFPROP_DIRECT_WSPR", True),
         direct_noaa=_bool("HFPROP_DIRECT_NOAA", True),

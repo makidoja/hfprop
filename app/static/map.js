@@ -77,14 +77,14 @@ export function createMap(node, onPick, onMoved = () => {}) {
       const o = (on ? 0.95 : 0.2) * dim * (r.row.stale ? 0.5 : 1);
       L.polyline(greatCircle(d.home, centre), {pane: "paths", renderer: pathRenderer, color: c, weight: 1.5 + r.row.score / 32, opacity: o, dashArray: "7 7"}).on("click", () => onPick(r.code)).addTo(layer);
       L.circleMarker(centre, {pane: "paths", renderer: pathRenderer, radius: 6 + r.row.score / 16, color: c, weight: 2.5, opacity: o, fillColor: c, fillOpacity: 0.28 * o})
-        .bindTooltip(el("span", "", `${r.name}: ${r.row.band} m ${STATUS[r.row.status].toLowerCase()}, ${r.bearing}°`)).on("click", () => onPick(r.code)).addTo(layer);
+        .bindTooltip(el("span", "", `${r.name}: ${r.row.band} m ${STATUS[r.row.status].toLowerCase()}${r.near ? ", local" : `, ${r.bearing}°`}`)).on("click", () => onPick(r.code)).addTo(layer);
       const at = map.latLngToContainerPoint(centre), w = 9 * (r.name.length + 5);
       const clash = placed.some(q => Math.abs(q.y - at.y) < 19 && at.x < q.x + q.w && q.x < at.x + w);
-      if (r.code === d.selected || (!d.selected && i < 18 && placed.length < MAX_LABELS && !clash && at.x + w < node.clientWidth)) { placed.push({x: at.x, y: at.y, w}); label(centre, `${r.name} ${r.bearing}°`); }
+      if (r.code === d.selected || (!d.selected && i < 18 && placed.length < MAX_LABELS && !clash && at.x + w < node.clientWidth)) { placed.push({x: at.x, y: at.y, w}); label(centre, r.near ? r.name : `${r.name} ${r.bearing}°`); }
     });
     const quiet = d.regions.filter(r => !d.dirs.some(x => x.code === r.code));
     for (const r of quiet) L.circleMarker([r.lat, r.lon], {pane: "paths", renderer: pathRenderer, radius: 4, color: colour("none"), weight: 1.5, opacity: 0.8, fillOpacity: 0.1})
-      .bindTooltip(el("span", "", `${r.name}: no evidence, ${r.bearing}°`)).on("click", () => onPick(r.code)).addTo(layer);
+      .bindTooltip(el("span", "", `${r.name}: no evidence${r.near ? "" : `, ${r.bearing}°`}`)).on("click", () => onPick(r.code)).addTo(layer);
     const sel = d.regions.find(r => r.code === d.selected);
     if (sel) {
       if (quiet.includes(sel)) L.polyline(greatCircle(d.home, [sel.lat, sel.lon]), {pane: "paths", renderer: pathRenderer, color: colour("none"), weight: 2, dashArray: "7 7"}).addTo(layer);

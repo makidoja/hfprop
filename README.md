@@ -69,6 +69,10 @@ chromium --kiosk --noerrdialogs --disable-session-crashed-bubble "https://hfprop
 - **Likely next** is a ranking from a model that has not been calibrated. It is not a probability.
 - Evidence is marked stale after 5 minutes without an update and removed after 3 hours.
 
+## Worldwide use
+
+Visitors enter their own locator under **Settings**, which is kept in their browser. Any square except the home square uses WSPR only, on all ten bands, without CW spots and without involving ContestProp. HFProp follows up to 15 of these squares at once (`HFPROP_VISITOR_SQUARES`) and starts at most five a minute, which stays within WSPR.live's limit of 20 requests a minute. Everyone in the same square shares one collection.
+
 ## How it works
 
 One scheduler refreshes a shared snapshot of each feed, at most two requests at a time, with exponential backoff on failure. Browsers only ever read the snapshots, so fifty screens cost ContestProp the same as one. With no screen connected, live collection slows from 1 to 15 minutes.
@@ -84,7 +88,7 @@ One scheduler refreshes a shared snapshot of each feed, at most two requests at 
 
 To add a feed, write a client in `shared_data.py`, register a `Source` in `main.py`, and merge its rows in `propagation.gather`.
 
-API: `/api/live`, `/api/forecast`, `/api/data-status`, `/api/health`, `/api/config`. The first three accept `?locator=`. Live evidence is available only for the monitored square; any valid locator gets headings, grey line, solar data and a model-only outlook.
+API: `/api/live`, `/api/forecast`, `/api/data-status`, `/api/health`, `/api/config`. The first three accept `?locator=`. Any valid locator gets live evidence: the home square from ContestProp and WSPR.live, every other square from WSPR.live alone.
 
 See [docs/data-sources.md](docs/data-sources.md) for what was checked and what is not connected, and [docs/contestprop-interface.md](docs/contestprop-interface.md) for the ContestProp review and its read-only endpoint.
 

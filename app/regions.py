@@ -63,72 +63,56 @@ REGION_CENTRES = {
 }
 
 
-def region_from_latlon(lat: float, lon: float) -> str | None:
-    """Map a remote station coordinate to a propagation region.
+# Checked in order; the first match wins, which settles overlaps such as Japan and East Asia.
+# These are propagation buckets, not political borders. Each box is lat from, lat below, lon
+# from, lon below. The .01 edges include four-character locator centres that sit on the line.
+# HFProp departs from ContestProp in the first two rows, for its own direct data only:
+# Christmas and Cocos Islands are not Pacific Islands, and southern Turkey is not North Africa,
+# which would put the beam heading about 45 degrees out from the UK.
+REGION_BOXES = (
+    ("AS_SE", -15, -9, 95, 110),
+    ("MIDDLE_EAST", 35, 38.01, 30, 32),
+    ("JAPAN", 29, 46.01, 128, 147.01),
+    ("NEW_ZEALAND", -50, -29.99, 160, 180.01),
+    ("AUSTRALIA", -45, -8.99, 110, 155.01),
+    ("RU_EU", 45, 72.01, 30, 60),
+    ("RU_AS_WEST", 50, 82.01, 60, 120),
+    ("RU_AS_EAST", 45, 82.01, 120, 180.01),
+    ("EU_NORTH", 55, 72.01, -25, 30),
+    ("EU_SOUTH", 35, 45, -12, 30),
+    ("EU_EAST", 45, 60, 18, 30),
+    ("EU_WEST", 35, 72.01, -25, 18),
+    ("CARIBBEAN", 10, 27.01, -88, -57.99),
+    ("CENTRAL_AMERICA", 7, 23.01, -118, -77),
+    ("NA_WEST", 23, 84.01, -170, -105),
+    ("NA_CENTRAL", 23, 84.01, -105, -85),
+    ("NA_EAST", 23, 84.01, -85, -49.99),
+    ("SA_NORTH", -15, 15, -90, -29.99),
+    ("SA_SOUTH", -60, -15, -90, -29.99),
+    ("AF_NORTH", 20, 38.01, -20, 32),
+    ("AF_WEST", -15, 20, -20, 15),
+    ("AF_EAST", -15, 20, 15, 55.01),
+    ("AF_SOUTH", -36, -15, -20, 55.01),
+    ("MIDDLE_EAST", 12, 42.01, 32, 65),
+    ("AS_CENTRAL", 35, 55, 60, 95),
+    ("AS_SOUTH", 5, 35, 65, 95),
+    ("AS_SE", -10, 25, 95, 140),
+    ("AS_EAST", 20, 55, 95, 150.01),
+    ("PACIFIC", -50, 30.01, 105, 180.01),
+    ("PACIFIC", -50, 30.01, -180, -119.99),
+)
 
-    These are intentionally propagation buckets rather than political borders. The order
-    resolves overlaps such as Japan/East Asia and Egypt/Middle East.
-    """
-    # HFProp departs from ContestProp in two places, for its own direct data only.
-    # Christmas and Cocos Islands lie in the Indian Ocean, not among the Pacific Islands.
-    if -15 <= lat < -9 and 95 <= lon < 110:
-        return "AS_SE"
-    # ContestProp's North Africa box takes in southern
-    # Turkey, which puts the beam heading about 45 degrees out from the UK.
-    if 35 <= lat <= 38 and 30 <= lon < 32:
-        return "MIDDLE_EAST"
-    if 29 <= lat <= 46 and 128 <= lon <= 147:
-        return "JAPAN"
-    if -50 <= lat <= -30 and 160 <= lon <= 180:
-        return "NEW_ZEALAND"
-    if -45 <= lat <= -9 and 110 <= lon <= 155:
-        return "AUSTRALIA"
-    if 45 <= lat <= 72 and 30 <= lon < 60:
-        return "RU_EU"
-    if 50 <= lat <= 82 and 60 <= lon < 120:
-        return "RU_AS_WEST"
-    if 45 <= lat <= 82 and 120 <= lon <= 180:
-        return "RU_AS_EAST"
-    if 55 <= lat <= 72 and -25 <= lon < 30:
-        return "EU_NORTH"
-    if 35 <= lat < 45 and -12 <= lon < 30:
-        return "EU_SOUTH"
-    if 45 <= lat < 60 and 18 <= lon < 30:
-        return "EU_EAST"
-    if 35 <= lat <= 72 and -25 <= lon < 18:
-        return "EU_WEST"
-    if 10 <= lat <= 27 and -88 <= lon <= -58:
-        return "CARIBBEAN"
-    if 7 <= lat <= 23 and -118 <= lon < -77:
-        return "CENTRAL_AMERICA"
-    if 23 <= lat <= 84 and -170 <= lon < -105:
-        return "NA_WEST"
-    if 23 <= lat <= 84 and -105 <= lon < -85:
-        return "NA_CENTRAL"
-    if 23 <= lat <= 84 and -85 <= lon <= -50:
-        return "NA_EAST"
-    if -15 <= lat < 15 and -90 <= lon <= -30:
-        return "SA_NORTH"
-    if -60 <= lat < -15 and -90 <= lon <= -30:
-        return "SA_SOUTH"
-    if 20 <= lat <= 38 and -20 <= lon < 32:
-        return "AF_NORTH"
-    if -15 <= lat < 20 and -20 <= lon < 15:
-        return "AF_WEST"
-    if -15 <= lat < 20 and 15 <= lon <= 55:
-        return "AF_EAST"
-    if -36 <= lat < -15 and -20 <= lon <= 55:
-        return "AF_SOUTH"
-    if 12 <= lat <= 42 and 32 <= lon < 65:
-        return "MIDDLE_EAST"
-    if 35 <= lat < 55 and 60 <= lon < 95:
-        return "AS_CENTRAL"
-    if 5 <= lat < 35 and 65 <= lon < 95:
-        return "AS_SOUTH"
-    if -10 <= lat < 25 and 95 <= lon < 140:
-        return "AS_SE"
-    if 20 <= lat < 55 and 95 <= lon <= 150:
-        return "AS_EAST"
-    if -50 <= lat <= 30 and (105 <= lon <= 180 or -180 <= lon <= -120):
-        return "PACIFIC"
+
+def region_from_latlon(lat: float, lon: float) -> str | None:
+    """Map a remote station coordinate to a propagation region."""
+    for region, south, north, west, east in REGION_BOXES:
+        if south <= lat < north and west <= lon < east:
+            return region
     return None
+
+
+def region_sql(lat: str, lon: str) -> str:
+    """The same table as a ClickHouse expression. Unmapped places become 'OTHER'."""
+    tests = ",".join(f"{lat}>={s} AND {lat}<{n} AND {lon}>={w} AND {lon}<{e},'{r}'"
+                     for r, s, n, w, e in REGION_BOXES)
+    return f"multiIf({tests},'OTHER')"

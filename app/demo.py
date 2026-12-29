@@ -93,19 +93,22 @@ async def _history(square: str) -> dict:
     return {"generated_at": datetime.now(timezone.utc).isoformat(), "hours": hours}
 
 
-async def _bands(square: str) -> list[dict]:
+async def _bands(square: str, bands: tuple[int, ...]) -> list[dict]:
     now = datetime.now(timezone.utc)
     out = []
-    for band in DIRECT_BANDS:
+    for band in bands:
+        total = 0
         for region in REGIONS:
             score, trend = _cell(square, band, region, now)
             if score < 22:
                 continue
-            for i in range(int(score / 2)):
-                early = i % (5 if trend == "OPENING" else 2) == 0
-                out.append({"t": int(now.timestamp()) - (2400 if early else 300 + i * 20), "band": band,
-                            "region": region, "tx": f"DEMO{i % 13}", "rx": f"DEMO{20 + i % 8}",
-                            "snr": -20 + score / 5})
+            n = int(score / 1.6)
+            total += n
+            out.append({"band": band, "region": region, "p30": n, "tx": n // 3, "rx": n // 5, "p90": -20 + score / 5,
+                        "p60": int(n * {"OPENING": 1.6, "CLOSING": 2.8}.get(trend, 2.0)),
+                        "latest": int(now.timestamp()) - 240})
+        out.append({"band": band, "region": None, "p30": total, "p60": total * 2, "tx": total // 4, "rx": total // 6,
+                    "p90": -10.0, "latest": int(now.timestamp()) - 240})
     return out
 
 

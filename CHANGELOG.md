@@ -1,7 +1,12 @@
 # Changelog
 
-## 1.0.3 (2026-12-29)
+## 1.1.0 (2026-12-29)
 
+- Live spots for any locator in the world. Squares other than the home square use WSPR on all ten bands, read directly from WSPR.live.
+- Up to 15 visitor squares at once, each dropped 10 minutes after its last viewer.
+- A **Set your station** button for first-time visitors.
+- Regions within 700 km show as local, because a heading to their centre would mean nothing.
+- Band totals now count every spot, including those outside the mapped regions.
 - Shorter note under Open now, so it stays on one line.
 
 ## 1.0.2 (2026-12-29)

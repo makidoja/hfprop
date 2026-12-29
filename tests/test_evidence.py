@@ -6,7 +6,7 @@ import pytest
 from app.bearings import path
 from app.forecast import build_forecast, path_score
 from app.propagation import BANDS, build_live, build_solar, evidence_state, gather, status_of
-from app.shared_data import (WSPR_TO_METRES, direct_bands_query, parse_direct_bands, parse_dsd,
+from app.shared_data import (ALL_BANDS, DIRECT_BANDS, WSPR_TO_METRES, direct_bands_query, parse_direct_bands, parse_dsd,
                              parse_station_paths, parse_wwv, station_paths_query)
 from app.solar import build_greyline
 from tests.replay import FIXTURES, RECORDED, recorded_live, recorded_paths
@@ -22,7 +22,7 @@ def live():
 def display(live, now=NOW, direct=None, paths=(), direct_at=None):
     ev = gather(live, direct, direct_at or (now if direct is not None else None), now)
     solar = build_solar(live, None, now)
-    return build_live("IO92VU", True, ev, list(paths), now, solar, build_greyline(52.85, -0.21, now, 2, ev["rows"]), now)
+    return build_live("IO92VU", "full", ev, list(paths), now, solar, build_greyline(52.85, -0.21, now, 2, ev["rows"]), now)
 
 
 def test_band_identifiers():
@@ -95,24 +95,42 @@ def test_no_contestprop_at_all():
     assert d["greyline"]["upcoming"]  # geometry needs no feed
 
 
-def spots(n, age_s, band=17, snr=-3):
-    t = int(NOW.timestamp()) - age_s
-    return [{"t": t, "band": band, "region": "NA_EAST", "tx": f"T{i}", "rx": f"R{i % 7}", "snr": snr} for i in range(n)]
+def cell(region, p30, p60, band=17, p90=-3.0, tx=20, rx=7):
+    return {"band": band, "region": region, "p30": p30, "p60": p60, "tx": tx, "rx": rx, "p90": p90,
+            "latest": int(NOW.timestamp()) - 300}
 
 
-def test_direct_bands_scored_from_spots(live):
-    d = display(live, direct=spots(40, 300))
+def test_direct_bands_scored_from_totals(live):
+    d = display(live, direct=[cell("NA_EAST", 40, 50), cell(None, 44, 55)])
     b17 = next(b for b in d["bands"] if b["band"] == 17)
     assert b17["status"] == "strong" and b17["confidence"] == "high" and b17["trend"] == "opening"
-    assert b17["wspr"] == 40 and b17["best"]["region"] == "NA_EAST"
+    assert b17["wspr"] == 44 and b17["best"]["region"] == "NA_EAST"
     assert next(b for b in d["bands"] if b["band"] == 12)["status"] == "none"
 
 
 def test_old_direct_spots_are_not_current(live):
-    d = display(live, direct=spots(40, 2700))
+    d = display(live, direct=[cell("NA_EAST", 0, 40, p90=-99), cell(None, 0, 40, p90=-99)])
     assert next(b for b in d["bands"] if b["band"] == 17)["status"] == "none"
-    d = display(live, direct=spots(40, 300), direct_at=NOW - timedelta(minutes=30))
+    d = display(live, direct=[cell("NA_EAST", 40, 50), cell(None, 40, 50)], direct_at=NOW - timedelta(minutes=30))
     assert next(b for b in d["bands"] if b["band"] == 17)["stale"]
+
+
+def test_home_square_never_takes_shared_bands_from_direct_data(live):
+    d = display(live, direct=[cell("JAPAN", 90, 100, band=20), cell(None, 90, 100, band=20)])
+    assert next(b for b in d["bands"] if b["band"] == 20)["score"] == 51.5
+    assert next(r for r in d["regions"] if r["code"] == "JAPAN")["bands"] == []
+
+
+def test_visitor_square_uses_wspr_on_every_band():
+    cells = parse_direct_bands(json.loads((FIXTURES / "wspr_bands_fn31.json").read_text()))
+    ev = gather(None, cells, NOW, NOW, ALL_BANDS)
+    d = build_live("FN31PR", "wspr", ev, [], NOW, build_solar(None, None, NOW), build_greyline(41.7, -72.7, NOW, 2, ev["rows"]), NOW)
+    bands = {b["band"]: b for b in d["bands"]}
+    assert all(b["status"] != "unavailable" and b["rbn"] == 0 for b in bands.values())
+    assert bands[40]["status"] == "strong" and bands[40]["wspr"] == 576  # includes unmapped places
+    assert bands[80]["best"]["region"] == "NA_EAST" and bands[80]["best"]["near"]
+    assert not next(r for r in d["regions"] if r["code"] == "JAPAN")["near"]
+    assert d["notes"]["evidence"].startswith("WSPR only here")
 
 
 def test_recorded_station_paths():
@@ -125,16 +143,16 @@ def test_recorded_station_paths():
 
 
 def test_wspr_queries_are_bounded():
-    a, b = direct_bands_query("IO92"), station_paths_query("IO92")
-    assert "band IN (5,10,18,24)" in a and "LIMIT 6000" in a and "LIMIT 150" in b
+    a, b = direct_bands_query("IO92", DIRECT_BANDS), station_paths_query("IO92")
+    assert "band IN (5,10,18,24)" in a and "WITH ROLLUP" in a and "LIMIT 150" in b
     assert "tx_lat>=52.0000" in a and "rx_lon<0.0000" in b
 
 
 def test_direct_bands_parser():
-    names = ["t", "band", "tx_sign", "rx_sign", "lat", "lon", "snr"]
-    payload = {"meta": [{"name": n} for n in names],
-               "data": [[1, 18, "A", "B", 41, -73, -5], [1, 14, "A", "B", 41, -73, -5], [1, 18, "A", "B", None, 1, -5]]}
-    assert parse_direct_bands(payload) == [{"t": 1, "band": 17, "region": "NA_EAST", "tx": "A", "rx": "B", "snr": -5.0}]
+    names = ["band", "region", "p30", "p60", "tx", "rx", "p90", "latest"]
+    rows = [[18, "NA_EAST", 1, 2, 1, 1, -5, 9], [18, "OTHER", 1, 1, 1, 1, -9, 9], [18, "", 2, 3, 2, 2, -5, 9], [0, "", 2, 3, 2, 2, -5, 9]]
+    out = parse_direct_bands({"meta": [{"name": n} for n in names], "data": rows})
+    assert [(r["band"], r["region"], r["p30"]) for r in out] == [(17, "NA_EAST", 1), (17, None, 2)]
 
 
 def test_noaa_bulletins():

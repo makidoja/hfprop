@@ -44,14 +44,19 @@ def sources() -> dict:
     async def history(square): return {"generated_at": None, "hours": []}
     async def paths(square): return recorded_paths(datetime.now(timezone.utc))
 
-    async def bands(square):
-        # The recorded individual paths on these bands; the live query returns nearer ones as well.
-        out = []
+    async def bands(square, wanted):
+        # Totals of the recorded individual paths; the live query counts nearer stations as well.
+        out: dict = {}
         for p in recorded_paths(datetime.now(timezone.utc)):
-            if p["band"] in (60, 30, 17, 12):
-                out.append({"t": int(datetime.fromisoformat(p["time"]).timestamp()), "band": p["band"],
-                            "region": p["region"], "tx": p["tx"], "rx": p["rx"], "snr": p["snr"]})
-        return out
+            for region in (p["region"], None):
+                if p["band"] in wanted:
+                    c = out.setdefault((p["band"], region), {"band": p["band"], "region": region, "p30": 0, "p60": 0,
+                                                             "tx": 1, "rx": 1, "p90": -30.0, "latest": 0})
+                    c["p30"] += 1
+                    c["p60"] += 1
+                    c["p90"] = max(c["p90"], float(p["snr"]))
+                    c["latest"] = max(c["latest"], int(datetime.fromisoformat(p["time"]).timestamp()))
+        return list(out.values())
 
     async def noaa():
         return {"wwv": parse_wwv((FIXTURES / "wwv.txt").read_text()), "dsd": parse_dsd((FIXTURES / "dsd.txt").read_text())}

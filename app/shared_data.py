@@ -2,8 +2,8 @@
 
 ContestProp is read over loopback through its existing HTTP API only. HFProp never opens
 ContestProp's database. The direct WSPR.live and NOAA queries cover data ContestProp does
-not collect: the 60/30/17/12 m bands, individual station-to-station paths, the A index and
-the sunspot number.
+not collect: the 60/30/17/12 m bands, individual station-to-station paths, the A index, the
+sunspot number, and all WSPR evidence for visitors outside the home square.
 """
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ import httpx
 from . import __version__
 from .config import Settings
 from .maidenhead import locator4_bounds
-from .regions import region_from_latlon
+from .regions import REGION_NAMES, region_from_latlon, region_sql
 
 WSPR_URL = "https://db1.wspr.live/"
 NOAA_WWV = "https://services.swpc.noaa.gov/text/wwv.txt"
@@ -27,7 +27,7 @@ NOAA_DSD = "https://services.swpc.noaa.gov/text/daily-solar-indices.txt"
 WSPR_TO_METRES = {1: 160, 3: 80, 5: 60, 7: 40, 10: 30, 14: 20, 18: 17, 21: 15, 24: 12, 28: 10}
 CONTESTPROP_BANDS = (160, 80, 40, 20, 15, 10)
 DIRECT_BANDS = (60, 30, 17, 12)
-MAX_DIRECT_ROWS = 6000
+ALL_BANDS = CONTESTPROP_BANDS + DIRECT_BANDS
 
 
 def make_client(settings: Settings) -> httpx.AsyncClient:
@@ -103,13 +103,17 @@ def _endpoint_tests(square: str) -> tuple[str, str]:
     return inside("tx"), inside("rx")
 
 
-def direct_bands_query(square: str) -> str:
-    """Every spot in the last hour on the four bands ContestProp does not collect."""
+def direct_bands_query(square: str, bands: tuple[int, ...]) -> str:
+    """Band and region totals for the last hour, with a per-band total from ROLLUP."""
     tx, rx = _endpoint_tests(square)
-    return (f"WITH {tx} AS l SELECT toUnixTimestamp(time) AS t,band,tx_sign,rx_sign,"
-            "if(l,rx_lat,tx_lat) AS lat,if(l,rx_lon,tx_lon) AS lon,snr FROM wspr.rx "
-            f"WHERE time>=now()-3600 AND band IN (5,10,18,24) AND l != {rx} "
-            f"ORDER BY time DESC LIMIT {MAX_DIRECT_ROWS} FORMAT JSONCompact")
+    numbers = ",".join(str(w) for w, m in WSPR_TO_METRES.items() if m in bands)
+    return (f"WITH {tx} AS l,if(l,rx_lat,tx_lat) AS lat,if(l,rx_lon,tx_lon) AS lon,"
+            f"time>=now()-1800 AS r,{region_sql('lat', 'lon')} AS region "
+            "SELECT band,region,countIf(r) AS p30,count() AS p60,uniqExactIf(tx_sign,r) AS tx,"
+            "uniqExactIf(rx_sign,r) AS rx,if(p30>0,quantileIf(0.9)(snr,r),-99) AS p90,"
+            "toUnixTimestamp(max(time)) AS latest FROM wspr.rx "
+            f"WHERE time>=now()-3600 AND band IN ({numbers}) AND l != {rx} "
+            "GROUP BY band,region WITH ROLLUP FORMAT JSONCompact")
 
 
 def station_paths_query(square: str) -> str:
@@ -133,15 +137,14 @@ def _iso(ts: Any) -> str:
 
 
 def parse_direct_bands(payload: dict) -> list[dict]:
+    """Rows with region None are totals for the whole band."""
     out = []
     for r in _table(payload):
-        band, lat, lon = WSPR_TO_METRES.get(int(r["band"])), _num(r["lat"]), _num(r["lon"])
-        if band not in DIRECT_BANDS or lat is None or lon is None:
-            continue
-        region = region_from_latlon(lat, lon)
-        if region:
-            out.append({"t": int(r["t"]), "band": band, "region": region, "tx": r["tx_sign"],
-                        "rx": r["rx_sign"], "snr": float(r["snr"])})
+        band, region = WSPR_TO_METRES.get(int(r["band"])), r["region"]
+        if band is None or (region and region not in REGION_NAMES):
+            continue  # band 0 is ROLLUP's grand total; OTHER counts only in the band total
+        out.append({"band": band, "region": region or None, "p30": int(r["p30"]), "p60": int(r["p60"]),
+                    "tx": int(r["tx"]), "rx": int(r["rx"]), "p90": float(r["p90"]), "latest": int(r["latest"])})
     return out
 
 
@@ -170,8 +173,8 @@ class WsprDirect:
         r.raise_for_status()
         return r.json()
 
-    async def bands(self, square: str) -> list[dict]:
-        return parse_direct_bands(await self._query(direct_bands_query(square)))
+    async def bands(self, square: str, bands: tuple[int, ...]) -> list[dict]:
+        return parse_direct_bands(await self._query(direct_bands_query(square, bands)))
 
     async def paths(self, square: str) -> list[dict]:
         return parse_station_paths(await self._query(station_paths_query(square)))
