@@ -43,6 +43,14 @@ def test_recorded_snapshot_is_read_correctly(live):
     assert japan["bands"] == [] and japan["bearing"] == 33
 
 
+def test_matrix_adds_the_bands_the_summary_hides(live):
+    live["matrix"] = [{"band": b, "region": "NEW_ZEALAND", "score": s, "trend_label": "STABLE", "confidence": "medium",
+                       "paths_30": 9, "rbn_spots_30": 0, "latest": live["generated_at"], "evidence_sources": ["WSPR"],
+                       "normal_score": None, "delta_vs_normal": None} for b, s in ((40, 39.5), (80, 31.0))]
+    nz = next(r for r in display(live)["regions"] if r["code"] == "NEW_ZEALAND")
+    assert [b["band"] for b in nz["bands"]] == [40, 80]
+
+
 def test_unsupported_bands_are_never_invented(live):
     bands = {b["band"]: b for b in display(live)["bands"]}
     for b in (60, 30, 17, 12):

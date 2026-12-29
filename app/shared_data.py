@@ -66,7 +66,20 @@ class ContestProp:
             if key not in data:
                 raise ValueError(f"/api/live is missing '{key}'")
         data.pop("greyline", None)  # recalculated here for the exact station position
+        data["matrix"] = await self._matrix(square, data.get("generated_at"))
         return data
+
+    async def _matrix(self, square: str, generated_at: str | None) -> list[dict]:
+        """Every band/region row, from ContestProp 1.14.7 on. Optional: older versions answer 404."""
+        try:
+            data = await self._get("/api/live/matrix", 10.0, locator=square)
+        except (httpx.HTTPError, ValueError):
+            return []
+        cells = data.get("cells")
+        # Rows from a different refresh must not be shown under this snapshot's time.
+        if data.get("generated_at") != generated_at or not isinstance(cells, list):
+            return []
+        return [c for c in cells if isinstance(c, dict)]
 
     async def data_status(self, square: str) -> dict:
         return await self._get("/api/data-status", 30.0, locator=square)

@@ -84,13 +84,14 @@ def _row(band: int, region: str, score: float, trend: str, confidence: str, *, w
 
 
 def rows_from_contestprop(live: dict) -> dict[tuple[int, str], dict]:
-    """Collect every (band, region) cell the current ContestProp API exposes.
+    """Collect every (band, region) cell ContestProp exposes.
 
-    /api/live returns six openings plus the single best band for each region, not the whole
-    band-by-region matrix. Missing cells are therefore unknown, not closed.
+    From 1.14.7 the matrix endpoint supplies all of them. Before that, /api/live gives six
+    openings plus the single best band for each region, so missing cells are unknown, not closed.
     """
     rows: dict[tuple[int, str], dict] = {}
-    cells = [(o.get("region"), o) for o in live.get("openings") or []]
+    cells = [(c.get("region"), c) for c in live.get("matrix") or []]
+    cells += [(o.get("region"), o) for o in live.get("openings") or []]
     cells += [(r.get("code"), r) for r in live.get("regions") or []]
     for region, r in cells:
         band = r.get("band")

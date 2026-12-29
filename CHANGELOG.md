@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.1 (2026-12-29)
+
+- Reads ContestProp's `/api/live/matrix` when it is available (1.14.7 and later), so every band open to a region is shown, not only the best one. Works as before with older versions.
+
 ## 1.0.0 (2026-12-29)
 
 First release.

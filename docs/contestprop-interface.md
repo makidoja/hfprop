@@ -1,12 +1,13 @@
-# ContestProp: review and proposed read-only endpoint
+# ContestProp: review and read-only endpoint
 
-ContestProp has not been changed. This records what HFProp relies on and what would improve it.
+What HFProp relies on, and the one endpoint added for it.
 
 ## How HFProp uses the existing API
 
 | Endpoint | Used | Interval | Why |
 | --- | --- | --- | --- |
 | `/api/live?locator=IO92` | Yes | 60 s, or 15 min with no screen connected | The bare square shares ContestProp's own cached snapshot. `IO92VU` would be a separate cache entry and a separate WSPR query |
+| `/api/live/matrix` | If present | With `/api/live` | Full band and region table, from ContestProp 1.14.7 |
 | `/api/data-status` | Yes | 15 min | Collector health and history depth |
 | `/api/history` | Yes | 6 h, saved to disk | It re-reads up to 400 stored forecasts per call. Hourly averages hardly move in 6 hours |
 | `/api/health` | Pre-install check only | | |
@@ -22,19 +23,8 @@ ContestProp has not been changed. This records what HFProp relies on and what wo
 5. **Storm scales default to 0.** If NOAA's scales feed fails, `r_scale` is 0, the same as "no blackout". HFProp checks `partial_errors`.
 6. **Region boxes.** Southern Turkey (35 to 38 N, 30 to 32 E) falls in North Africa. HFProp places it in the Middle East for its own direct data.
 
-## Proposal: `GET /api/live/matrix`
+## `GET /api/live/matrix`
 
-Returns every band and region cell that ContestProp has already calculated, from its existing cache.
+Submitted to ContestProp as v1.14.7. It returns every band and region row behind the last `/api/live` snapshot, from memory: no WSPR query, no locator registration and no database access. It answers `404` until `/api/live` has been requested for that square.
 
-```json
-{"generated_at": "...", "locator4": "IO92", "source": "wspr.live",
- "cells": [{"band": 20, "region": "JAPAN", "score": 61.2, "trend_label": "OPENING",
-            "confidence": "medium", "paths_30": 14, "rbn_spots_30": 9,
-            "latest": "...", "normal_score": 48.0, "delta_vs_normal": 13.2}]}
-```
-
-- `_build_payload` already has these rows in `live_rows` and drops all but the summary. The endpoint would keep that list beside the cached payload.
-- It would be read-only: no WSPR query, no locator registration, no database write, and `404` if the square is not in the cache.
-- Roughly 20 lines plus a test. HFProp would use it when present and fall back to `/api/live`.
-
-This needs approval before any work on ContestProp.
+HFProp uses the rows only when their `generated_at` matches the snapshot it has just read. Without the endpoint it uses the `/api/live` summary.

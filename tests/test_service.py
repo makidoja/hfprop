@@ -141,8 +141,21 @@ def test_contestprop_client_only_uses_safe_routes():
             await cp.history("IO92")
     asyncio.run(go())
     assert {m for m, _, _ in seen} == {"GET"}
-    assert [p for _, p, _ in seen] == ["/api/live", "/api/data-status", "/api/history"]
+    assert [p for _, p, _ in seen] == ["/api/live", "/api/live/matrix", "/api/data-status", "/api/history"]
     assert seen[0][2] == {"locator": "IO92"}
+
+
+@pytest.mark.parametrize("status,stamp,expected", [(200, "T1", 1), (404, "T1", 0), (200, "T0", 0), (500, "T1", 0)])
+def test_matrix_is_optional_and_must_match_the_snapshot(status, stamp, expected):
+    def handler(req):
+        if req.url.path.endswith("matrix"):
+            return httpx.Response(status, json={"generated_at": stamp, "cells": [{"band": 15, "region": "JAPAN"}]})
+        return httpx.Response(200, json={"generated_at": "T1", "bands": [], "regions": [], "openings": [], "feeds": {}})
+
+    async def go():
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as c:
+            assert len((await ContestProp(c, "http://cp").live("IO92"))["matrix"]) == expected
+    asyncio.run(go())
 
 
 def test_unexpected_contestprop_shape_is_an_error():

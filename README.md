@@ -86,7 +86,7 @@ To add a feed, write a client in `shared_data.py`, register a `Source` in `main.
 
 API: `/api/live`, `/api/forecast`, `/api/data-status`, `/api/health`, `/api/config`. The first three accept `?locator=`. Live evidence is available only for the monitored square; any valid locator gets headings, grey line, solar data and a model-only outlook.
 
-See [docs/data-sources.md](docs/data-sources.md) for what was checked and what is not connected, and [docs/contestprop-interface.md](docs/contestprop-interface.md) for the ContestProp review and a proposed read-only endpoint.
+See [docs/data-sources.md](docs/data-sources.md) for what was checked and what is not connected, and [docs/contestprop-interface.md](docs/contestprop-interface.md) for the ContestProp review and its read-only endpoint.
 
 ## Credits
 
