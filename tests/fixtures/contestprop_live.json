@@ -1,0 +1,595 @@
+{
+ "_comment": "Recorded from contestprop.m0cke.co.uk/api/live?locator=IO92 (v1.14.6), trimmed to the fields HFProp reads",
+ "generated_at": "2026-12-29T06:22:03.968848+00:00",
+ "locator": "IO92",
+ "locator4": "IO92",
+ "source": "wspr.live",
+ "warning": null,
+ "bands": [
+  {
+   "band": 160,
+   "score": 61.0,
+   "trend_label": "CLOSING",
+   "best_region": "EU_EAST",
+   "best_region_score": 71.0,
+   "paths_30": 91,
+   "unique_tx": 18,
+   "unique_rx": 41,
+   "confidence": "high",
+   "delta_vs_normal": 3.7,
+   "unexpected": false,
+   "rbn_spots_30": 65,
+   "evidence_sources": [
+    "WSPR",
+    "RBN"
+   ]
+  },
+  {
+   "band": 80,
+   "score": 69.7,
+   "trend_label": "STABLE",
+   "best_region": "EU_SOUTH",
+   "best_region_score": 80.5,
+   "paths_30": 473,
+   "unique_tx": 63,
+   "unique_rx": 104,
+   "confidence": "high",
+   "delta_vs_normal": 5.5,
+   "unexpected": false,
+   "rbn_spots_30": 437,
+   "evidence_sources": [
+    "WSPR",
+    "RBN"
+   ]
+  },
+  {
+   "band": 40,
+   "score": 66.4,
+   "trend_label": "OPENING FAST",
+   "best_region": "EU_SOUTH",
+   "best_region_score": 73.8,
+   "paths_30": 136,
+   "unique_tx": 37,
+   "unique_rx": 36,
+   "confidence": "high",
+   "delta_vs_normal": 30.6,
+   "unexpected": true,
+   "rbn_spots_30": 463,
+   "evidence_sources": [
+    "WSPR",
+    "RBN"
+   ]
+  },
+  {
+   "band": 20,
+   "score": 51.5,
+   "trend_label": "OPENING",
+   "best_region": "RU_EU",
+   "best_region_score": 60.9,
+   "paths_30": 15,
+   "unique_tx": 7,
+   "unique_rx": 4,
+   "confidence": "medium",
+   "delta_vs_normal": 24.8,
+   "unexpected": true,
+   "rbn_spots_30": 28,
+   "evidence_sources": [
+    "WSPR",
+    "RBN"
+   ]
+  },
+  {
+   "band": 15,
+   "score": 23.6,
+   "trend_label": "STEADY",
+   "best_region": "EU_NORTH",
+   "best_region_score": 29.4,
+   "paths_30": 1,
+   "unique_tx": 1,
+   "unique_rx": 1,
+   "confidence": "low",
+   "delta_vs_normal": 10.8,
+   "unexpected": false,
+   "rbn_spots_30": 1,
+   "evidence_sources": [
+    "WSPR",
+    "RBN"
+   ]
+  },
+  {
+   "band": 10,
+   "score": 14.5,
+   "trend_label": "STABLE",
+   "best_region": "EU_NORTH",
+   "best_region_score": 17.6,
+   "paths_30": 13,
+   "unique_tx": 4,
+   "unique_rx": 3,
+   "confidence": "medium",
+   "delta_vs_normal": 0.6,
+   "unexpected": false,
+   "rbn_spots_30": 1,
+   "evidence_sources": [
+    "WSPR",
+    "RBN"
+   ]
+  }
+ ],
+ "regions": [
+  {
+   "code": "EU_NORTH",
+   "band": 80,
+   "score": 41.1,
+   "trend_label": "STABLE",
+   "confidence": "medium",
+   "paths_30": 57,
+   "rbn_spots_30": 24,
+   "evidence_sources": [
+    "WSPR",
+    "RBN"
+   ],
+   "delta_vs_normal": -15.7
+  },
+  {
+   "code": "EU_WEST",
+   "band": 160,
+   "score": 59.8,
+   "trend_label": "CLOSING",
+   "confidence": "high",
+   "paths_30": 67,
+   "rbn_spots_30": 0,
+   "evidence_sources": [
+    "WSPR"
+   ],
+   "delta_vs_normal": 1.5
+  },
+  {
+   "code": "EU_SOUTH",
+   "band": 80,
+   "score": 80.5,
+   "trend_label": "STABLE",
+   "confidence": "high",
+   "paths_30": 61,
+   "rbn_spots_30": 348,
+   "evidence_sources": [
+    "WSPR",
+    "RBN"
+   ],
+   "delta_vs_normal": -1.1
+  },
+  {
+   "code": "EU_EAST",
+   "band": 160,
+   "score": 71.0,
+   "trend_label": "CLOSING FAST",
+   "confidence": "medium",
+   "paths_30": 0,
+   "rbn_spots_30": 58,
+   "evidence_sources": [
+    "RBN"
+   ],
+   "delta_vs_normal": null
+  },
+  {
+   "code": "RU_EU",
+   "band": 20,
+   "score": 60.9,
+   "trend_label": "OPENING FAST",
+   "confidence": "low",
+   "paths_30": 0,
+   "rbn_spots_30": 21,
+   "evidence_sources": [
+    "RBN"
+   ],
+   "delta_vs_normal": 45.7
+  },
+  {
+   "code": "NA_EAST",
+   "band": 40,
+   "score": 20.1,
+   "trend_label": "OPENING FAST",
+   "confidence": "medium",
+   "paths_30": 1,
+   "rbn_spots_30": 19,
+   "evidence_sources": [
+    "WSPR",
+    "RBN"
+   ],
+   "delta_vs_normal": 14.6
+  },
+  {
+   "code": "NA_CENTRAL",
+   "band": 80,
+   "score": 30.6,
+   "trend_label": "CLOSING FAST",
+   "confidence": "low",
+   "paths_30": 0,
+   "rbn_spots_30": 1,
+   "evidence_sources": [
+    "RBN"
+   ],
+   "delta_vs_normal": 29.8
+  },
+  {
+   "code": "NA_WEST",
+   "band": 80,
+   "score": 33.6,
+   "trend_label": "CLOSING FAST",
+   "confidence": "low",
+   "paths_30": 0,
+   "rbn_spots_30": 2,
+   "evidence_sources": [
+    "RBN"
+   ],
+   "delta_vs_normal": null
+  },
+  {
+   "code": "CENTRAL_AMERICA",
+   "band": 80,
+   "score": 22.2,
+   "trend_label": "STEADY",
+   "confidence": "low",
+   "paths_30": 0,
+   "rbn_spots_30": 1,
+   "evidence_sources": [
+    "RBN"
+   ],
+   "delta_vs_normal": null
+  },
+  {
+   "code": "CARIBBEAN",
+   "band": 40,
+   "score": 1.4,
+   "trend_label": "STABLE",
+   "confidence": "low",
+   "paths_30": 13,
+   "rbn_spots_30": 0,
+   "evidence_sources": [
+    "WSPR"
+   ],
+   "delta_vs_normal": -3.7
+  },
+  {
+   "code": "SA_NORTH",
+   "band": 40,
+   "score": 0.2,
+   "trend_label": "STEADY",
+   "confidence": "low",
+   "paths_30": 2,
+   "rbn_spots_30": 0,
+   "evidence_sources": [
+    "WSPR"
+   ],
+   "delta_vs_normal": -1.2
+  },
+  {
+   "code": "SA_SOUTH",
+   "band": null,
+   "score": 0.0,
+   "trend_label": "NO LIVE PATHS",
+   "confidence": "low",
+   "paths_30": 0,
+   "rbn_spots_30": 0,
+   "evidence_sources": [],
+   "delta_vs_normal": null
+  },
+  {
+   "code": "AF_NORTH",
+   "band": 40,
+   "score": 15.3,
+   "trend_label": "OPENING FAST",
+   "confidence": "low",
+   "paths_30": 5,
+   "rbn_spots_30": 0,
+   "evidence_sources": [
+    "WSPR"
+   ],
+   "delta_vs_normal": -1.6
+  },
+  {
+   "code": "AF_WEST",
+   "band": null,
+   "score": 0.0,
+   "trend_label": "NO LIVE PATHS",
+   "confidence": "low",
+   "paths_30": 0,
+   "rbn_spots_30": 0,
+   "evidence_sources": [],
+   "delta_vs_normal": null
+  },
+  {
+   "code": "AF_EAST",
+   "band": null,
+   "score": 0.0,
+   "trend_label": "NO LIVE PATHS",
+   "confidence": "low",
+   "paths_30": 0,
+   "rbn_spots_30": 0,
+   "evidence_sources": [],
+   "delta_vs_normal": null
+  },
+  {
+   "code": "AF_SOUTH",
+   "band": null,
+   "score": 0.0,
+   "trend_label": "NO LIVE PATHS",
+   "confidence": "low",
+   "paths_30": 0,
+   "rbn_spots_30": 0,
+   "evidence_sources": [],
+   "delta_vs_normal": null
+  },
+  {
+   "code": "MIDDLE_EAST",
+   "band": 20,
+   "score": 35.9,
+   "trend_label": "OPENING FAST",
+   "confidence": "low",
+   "paths_30": 0,
+   "rbn_spots_30": 3,
+   "evidence_sources": [
+    "RBN"
+   ],
+   "delta_vs_normal": 33.0
+  },
+  {
+   "code": "AS_CENTRAL",
+   "band": null,
+   "score": 0.0,
+   "trend_label": "NO LIVE PATHS",
+   "confidence": "low",
+   "paths_30": 0,
+   "rbn_spots_30": 0,
+   "evidence_sources": [],
+   "delta_vs_normal": null
+  },
+  {
+   "code": "AS_SOUTH",
+   "band": null,
+   "score": 0.0,
+   "trend_label": "NO LIVE PATHS",
+   "confidence": "low",
+   "paths_30": 0,
+   "rbn_spots_30": 0,
+   "evidence_sources": [],
+   "delta_vs_normal": null
+  },
+  {
+   "code": "AS_SE",
+   "band": null,
+   "score": 0.0,
+   "trend_label": "NO LIVE PATHS",
+   "confidence": "low",
+   "paths_30": 0,
+   "rbn_spots_30": 0,
+   "evidence_sources": [],
+   "delta_vs_normal": null
+  },
+  {
+   "code": "AS_EAST",
+   "band": null,
+   "score": 0.0,
+   "trend_label": "NO LIVE PATHS",
+   "confidence": "low",
+   "paths_30": 0,
+   "rbn_spots_30": 0,
+   "evidence_sources": [],
+   "delta_vs_normal": null
+  },
+  {
+   "code": "JAPAN",
+   "band": null,
+   "score": 0.0,
+   "trend_label": "NO LIVE PATHS",
+   "confidence": "low",
+   "paths_30": 0,
+   "rbn_spots_30": 0,
+   "evidence_sources": [],
+   "delta_vs_normal": null
+  },
+  {
+   "code": "RU_AS_WEST",
+   "band": 40,
+   "score": 52.8,
+   "trend_label": "OPENING FAST",
+   "confidence": "low",
+   "paths_30": 0,
+   "rbn_spots_30": 12,
+   "evidence_sources": [
+    "RBN"
+   ],
+   "delta_vs_normal": null
+  },
+  {
+   "code": "RU_AS_EAST",
+   "band": 80,
+   "score": 0.0,
+   "trend_label": "STEADY",
+   "confidence": "low",
+   "paths_30": 0,
+   "rbn_spots_30": 0,
+   "evidence_sources": [
+    "WSPR"
+   ],
+   "delta_vs_normal": -29.0
+  },
+  {
+   "code": "AUSTRALIA",
+   "band": null,
+   "score": 0.0,
+   "trend_label": "NO LIVE PATHS",
+   "confidence": "low",
+   "paths_30": 0,
+   "rbn_spots_30": 0,
+   "evidence_sources": [],
+   "delta_vs_normal": null
+  },
+  {
+   "code": "NEW_ZEALAND",
+   "band": 40,
+   "score": 39.5,
+   "trend_label": "OPENING FAST",
+   "confidence": "low",
+   "paths_30": 0,
+   "rbn_spots_30": 5,
+   "evidence_sources": [
+    "RBN"
+   ],
+   "delta_vs_normal": 38.0
+  },
+  {
+   "code": "PACIFIC",
+   "band": null,
+   "score": 0.0,
+   "trend_label": "NO LIVE PATHS",
+   "confidence": "low",
+   "paths_30": 0,
+   "rbn_spots_30": 0,
+   "evidence_sources": [],
+   "delta_vs_normal": null
+  }
+ ],
+ "openings": [
+  {
+   "band": 80,
+   "region": "EU_SOUTH",
+   "score": 80.5,
+   "trend_label": "STABLE",
+   "paths_30": 61,
+   "confidence": "high",
+   "normal_score": 81.6,
+   "delta_vs_normal": -1.1,
+   "latest": "2026-12-29T06:21:00+00:00",
+   "rbn_spots_30": 348,
+   "rbn_unique_remote": 27,
+   "evidence_sources": [
+    "WSPR",
+    "RBN"
+   ]
+  },
+  {
+   "band": 40,
+   "region": "EU_SOUTH",
+   "score": 73.8,
+   "trend_label": "OPENING FAST",
+   "paths_30": 77,
+   "confidence": "high",
+   "normal_score": 50.6,
+   "delta_vs_normal": 23.2,
+   "latest": "2026-12-29T06:22:00+00:00",
+   "rbn_spots_30": 247,
+   "rbn_unique_remote": 30,
+   "evidence_sources": [
+    "WSPR",
+    "RBN"
+   ]
+  },
+  {
+   "band": 160,
+   "region": "EU_EAST",
+   "score": 71.0,
+   "trend_label": "CLOSING FAST",
+   "paths_30": 0,
+   "confidence": "medium",
+   "normal_score": 0.7,
+   "delta_vs_normal": null,
+   "latest": "2026-12-29T06:21:00+00:00",
+   "rbn_spots_30": 58,
+   "rbn_unique_remote": 4,
+   "evidence_sources": [
+    "RBN"
+   ]
+  },
+  {
+   "band": 20,
+   "region": "RU_EU",
+   "score": 60.9,
+   "trend_label": "OPENING FAST",
+   "paths_30": 0,
+   "confidence": "low",
+   "normal_score": 15.2,
+   "delta_vs_normal": 45.7,
+   "latest": "2026-12-29T06:19:00+00:00",
+   "rbn_spots_30": 21,
+   "rbn_unique_remote": 1,
+   "evidence_sources": [
+    "RBN"
+   ]
+  },
+  {
+   "band": 160,
+   "region": "EU_WEST",
+   "score": 59.8,
+   "trend_label": "CLOSING",
+   "paths_30": 67,
+   "confidence": "high",
+   "normal_score": 58.3,
+   "delta_vs_normal": 1.5,
+   "latest": "2026-12-29 06:18:00",
+   "rbn_spots_30": 0,
+   "rbn_unique_remote": 0,
+   "evidence_sources": [
+    "WSPR"
+   ]
+  },
+  {
+   "band": 40,
+   "region": "RU_AS_WEST",
+   "score": 52.8,
+   "trend_label": "OPENING FAST",
+   "paths_30": 0,
+   "confidence": "low",
+   "normal_score": null,
+   "delta_vs_normal": null,
+   "latest": "2026-12-29T06:21:00+00:00",
+   "rbn_spots_30": 12,
+   "rbn_unique_remote": 3,
+   "evidence_sources": [
+    "RBN"
+   ]
+  }
+ ],
+ "space_weather": {
+  "status": "QUIET",
+  "generated_at": "2026-12-29T06:11:45.102708+00:00",
+  "source": "NOAA SWPC",
+  "kp_now": 1.67,
+  "kp_max_6h": 3.67,
+  "kp_max_24h": 3.67,
+  "kp_forecast_peak_24h": 1.67,
+  "solar_wind_speed": 461.0,
+  "bz_gsm": -2.0,
+  "bt": 17.0,
+  "dst": -13.0,
+  "r_scale": 0,
+  "s_scale": 0,
+  "g_scale": 0,
+  "xray_class": "B4.3",
+  "xray_event_max_class": "C3.0",
+  "partial_errors": []
+ },
+ "solar": {
+  "ts": "2026-12-29T03:00:00",
+  "f107": 106.0,
+  "kp": 3.67,
+  "source": "NOAA SWPC"
+ },
+ "feeds": {
+  "wspr": {
+   "health": "LIVE",
+   "latest": "2026-12-29 06:18:00",
+   "age_seconds": 243,
+   "source": "wspr.live"
+  },
+  "rbn": {
+   "health": "LIVE",
+   "connected": true,
+   "latest": "2026-12-29T06:22:00+00:00"
+  },
+  "space_weather": {
+   "health": "CURRENT",
+   "latest": "2026-12-29T06:11:45.102708+00:00"
+  },
+  "refresh_seconds": 60
+ }
+}

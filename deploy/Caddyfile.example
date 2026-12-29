@@ -1,0 +1,7 @@
+# Add this block to the server's Caddyfile once the build has been approved, then run:
+#   sudo caddy validate --config /etc/caddy/Caddyfile && sudo systemctl reload caddy
+# The DNS record for hfprop.m0cke.co.uk must point at the VPS first.
+hfprop.m0cke.co.uk {
+    encode zstd gzip
+    reverse_proxy 127.0.0.1:8776
+}

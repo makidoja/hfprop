@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0c1b2a">
+<title>HFProp</title>
+<link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/static/vendor/leaflet.css?v={{version}}">
+<link rel="stylesheet" href="/static/hfprop.css?v={{version}}">
+</head>
+<body data-version="{{version}}">
+<div id="banner" role="status" hidden></div>
+<main id="desk">
+  <header id="top">
+    <h1>HFProp</h1>
+    <p id="station"></p>
+    <p id="outlook"></p>
+    <ul id="feeds" aria-label="Data sources"></ul>
+    <p id="updated"></p>
+    <time id="clock"></time>
+    <div class="tools">
+      <button id="btn-full" type="button">Full screen</button>
+      <button id="btn-settings" type="button">Settings</button>
+    </div>
+  </header>
+
+  <section id="bands" aria-label="Band status"></section>
+
+  <section id="map-panel" aria-label="World propagation map">
+    <div id="map"></div>
+    <div id="map-title"><span id="map-scope">All bands</span><button id="btn-clear" type="button" hidden>Show all bands</button></div>
+    <div id="legend">
+      <span><i class="k solid"></i>Heard, station to station</span>
+      <span><i class="k dash"></i>Region with evidence, path to its centre</span>
+      <span><i class="k grey"></i>Grey line</span>
+    </div>
+    <aside id="detail" hidden></aside>
+  </section>
+
+  <section id="compass-panel" aria-label="Beam headings">
+    <h2>Beam headings <small>degrees true</small></h2>
+    <svg id="compass" viewBox="-190 -190 380 380" role="group" aria-label="Compass of open directions"></svg>
+    <div id="compass-read"></div>
+  </section>
+
+  <section id="solar-panel" aria-label="Solar and geomagnetic conditions">
+    <h2>Sun and geomagnetic field</h2>
+    <dl id="solar"></dl>
+    <ul id="impacts"></ul>
+  </section>
+
+  <section id="openings-panel" aria-label="Best openings now">
+    <h2>Open now <small>observed in the last 30 minutes</small>
+      <span class="switch" id="sw-dx"><button type="button" data-v="all">All</button><button type="button" data-v="dx">Over 3,000 km</button></span></h2>
+    <table><thead><tr><th>Band</th><th>To</th><th>Beam</th><th>Signal</th><th>Trend</th><th>Evidence</th><th>Heard</th></tr></thead>
+    <tbody id="openings"></tbody></table>
+    <p class="fine" id="note-evidence"></p>
+  </section>
+
+  <section id="forecast-panel" aria-label="Likely openings next">
+    <h2>Likely next <small>predicted, not observed</small>
+      <span class="switch" id="sw-hours"><button type="button" data-v="1">1 h</button><button type="button" data-v="3">3 h</button><button type="button" data-v="6">6 h</button><button type="button" data-v="12">12 h</button></span></h2>
+    <table><thead><tr><th>From</th><th>Band</th><th>To</th><th>Beam</th><th>Lasts</th><th>Confidence</th></tr></thead>
+    <tbody id="forecast"></tbody></table>
+    <p class="fine" id="note-forecast"></p>
+  </section>
+
+  <section id="grey-panel" aria-label="Grey line">
+    <h2>Grey line</h2>
+    <p id="sun"></p>
+    <table><thead><tr><th>When</th><th>To</th><th>Beam</th><th>Try</th><th>Evidence</th></tr></thead>
+    <tbody id="grey"></tbody></table>
+  </section>
+</main>
+
+<dialog id="settings" aria-labelledby="set-title">
+  <form method="dialog" id="set-form">
+    <h2 id="set-title">Settings</h2>
+    <label>Callsign <input name="callsign" maxlength="12" autocomplete="off" spellcheck="false"></label>
+    <label>Locator <input name="locator" maxlength="8" autocomplete="off" spellcheck="false"></label>
+    <p class="fine" id="set-error" role="alert"></p>
+    <fieldset><legend>Bands to show</legend><div id="set-bands"></div></fieldset>
+    <label>Times <select name="tz"><option value="utc">UTC</option><option value="local">Local time</option></select></label>
+    <label>Theme <select name="theme"><option value="night">Night</option><option value="contrast">High contrast</option><option value="day">Daylight</option></select></label>
+    <label>Brightness <input type="range" name="brightness" min="30" max="100" step="5"></label>
+    <label>Refresh every <select name="refresh"><option value="60">1 minute</option><option value="120">2 minutes</option><option value="300">5 minutes</option></select></label>
+    <div class="row"><button type="submit" value="save" class="primary">Save settings</button><button type="submit" value="cancel" formnovalidate>Cancel</button></div>
+    <p class="fine" id="about"></p>
+  </form>
+</dialog>
+<noscript>HFProp needs JavaScript to draw the live display.</noscript>
+<script src="/static/vendor/leaflet.js?v={{version}}"></script>
+<script type="module" src="/static/hfprop.js?v={{version}}"></script>
+</body>
+</html>

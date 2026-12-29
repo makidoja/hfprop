@@ -1,0 +1,39 @@
+[Unit]
+Description=HFProp live HF propagation monitor
+After=network-online.target
+Wants=network-online.target
+# No dependency on contestprop.service, in either direction. HFProp runs without it.
+
+[Service]
+Type=simple
+User=hfprop
+Group=hfprop
+WorkingDirectory=/opt/hfprop
+Environment=HFPROP_PORT=8776
+Environment=HFPROP_DATA_DIR=/opt/hfprop/data
+Environment=PYTHONDONTWRITEBYTECODE=1
+EnvironmentFile=-/opt/hfprop/.env
+ExecStart=/opt/hfprop/.venv/bin/python -m uvicorn app.main:app --host 127.0.0.1 --port ${HFPROP_PORT} --no-access-log
+Restart=always
+RestartSec=5
+TimeoutStopSec=15
+
+# Keep HFProp from crowding out the other services on this VPS.
+Nice=5
+CPUQuota=50%
+MemoryHigh=160M
+MemoryMax=256M
+TasksMax=64
+
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+ReadWritePaths=/opt/hfprop/data
+
+[Install]
+WantedBy=multi-user.target
